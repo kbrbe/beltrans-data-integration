@@ -1,0 +1,38 @@
+prefix schema: <http://schema.org/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX btid: <http://kbr.be/id/data/>
+PREFIX btm: <http://kbr.be/ns/beltrans/model#>
+PREFIX marcrel: <http://id.loc.gov/vocabulary/relators/>
+
+INSERT {
+  graph <http://beltrans-contributors> {
+
+    ?a a oa:Annotation ;
+       oa:motivatedBy oa:classifying ;
+       oa:hasPurpose btm:NumberOfManifestationsAnnotation ;
+       oa:hasBody ?body ;
+       oa:hasTarget ?c .
+    
+    ?body rdf:value ?numberOfManifestations .
+
+    ?c btm:numberManifestations ?numberOfManifestations .
+  }
+}
+WHERE {
+  graph <http://beltrans-contributors> { ?c a btm:BELTRANSPersonContributor ; dcterms:identifier ?cID . } 
+        
+        
+  BIND(IRI(CONCAT("http://kbr.be/id/data/annotation_number_manifestations_", ?cID)) AS ?a)
+  BIND(IRI(CONCAT("http://kbr.be/id/data/annotation_number_manifestations_body_", ?cID)) AS ?body)
+  
+  {
+    SELECT ?c  (count(distinct ?m) as ?numberOfManifestations)
+	WHERE {
+        graph <http://beltrans-manifestations> { ?m a btm:BeltransTranslation ; ?role ?c . }
+
+          FILTER (?role in (marcrel:aut, marcrel:sce, marcrel:trl, marcrel:adp, marcrel:ill, marcrel:pdb, marcrel:pbl))
+      }
+      group by ?c
+  }
+}

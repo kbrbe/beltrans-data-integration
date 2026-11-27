@@ -1,0 +1,50 @@
+prefix schema: <http://schema.org/>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX btid: <http://kbr.be/id/data/>
+PREFIX btm: <http://kbr.be/ns/beltrans/model#>
+PREFIX marcrel: <http://id.loc.gov/vocabulary/relators/>
+
+INSERT {
+  graph <http://beltrans-contributors> {
+
+    ?a a oa:Annotation ;
+       oa:motivatedBy oa:classifying ;
+       oa:hasPurpose btm:NumberOfManifestationsPerRoleAnnotationOrganizationsOriginal ;
+       oa:hasBody ?body ;
+       oa:hasTarget ?c .
+    
+    ?body rdf:value ?numberOfManifestationsPerRole ;
+          dcterms:type ?broadRole .
+
+    ?c ?btmProperty ?numberOfManifestationsPerRole .
+  }
+}
+WHERE {
+  graph <http://beltrans-contributors> { ?c a btm:BELTRANSOrganizationContributor ; dcterms:identifier ?cID . } 
+        
+  # map role to single property needed for SAMPO-UI facetted search
+  BIND(
+    IF(?broadRole = "publisherOriginal", btm:numberPublisherOriginalOf,
+    btm:numberContributorOriginalOf) AS ?btmProperty
+  )
+        
+  BIND(IRI(CONCAT("http://kbr.be/id/data/annotation_number_manifestations_organizations_original_", ?broadRole, "_", ?cID)) AS ?a)
+  BIND(IRI(CONCAT("http://kbr.be/id/data/annotation_number_manifestations_organizations_original_body_", ?broadRole, "_", ?cID)) AS ?body)
+  
+  {
+    SELECT ?c ?broadRole (count(distinct ?m) as ?numberOfManifestationsPerRole)
+	WHERE {
+        graph <http://beltrans-originals> { ?m a btm:BeltransOriginal ; ?role ?c . }
+
+          FILTER (?role in (marcrel:pbl))
+
+          # Map to broader roles according to BELTRANS SAMPO-UI
+          BIND(
+            IF(?role = marcrel:pbl, "publisherOriginal",
+            "other") AS ?broadRole
+          )
+      }
+      group by ?c ?broadRole
+  }
+}
