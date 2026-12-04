@@ -30,11 +30,13 @@ WHERE {
   # Do not explicitly classify "unknown" gender information,
   # because the SAMPO-UI will automatically have the value "Unknown" in the search facet if nothing found
   #
+  # If there is at least one Unknown, we don't add an annotation
+  # This means that if there is a Female we only annotate female if there is no unknown (similarly for male)
   BIND(
    COALESCE(
      IF(CONTAINS(?genderLabelList, 'Male') && CONTAINS(?genderLabelList, 'Female'), btm:genderCategoryMaleFemale, 1/0),
-     IF(CONTAINS(?genderLabelList, 'Female'), btm:genderCategoryFemale, 1/0),
-     IF(CONTAINS(?genderLabelList, 'Male'), btm:genderCategoryMale, 1/0)
+     IF(CONTAINS(?genderLabelList, 'Female') && !CONTAINS(?genderLabelList, 'Unknown'), btm:genderCategoryFemale, 1/0),
+     IF(CONTAINS(?genderLabelList, 'Male') && !CONTAINS(?genderLabelList, 'Unknown'), btm:genderCategoryMale, 1/0)
    )
    AS ?genderCategory
   )
